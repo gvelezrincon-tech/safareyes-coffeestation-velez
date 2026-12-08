@@ -15,6 +15,7 @@ import es.safareyes.coffestation.exception.RecursoDuplicadoException;
 import es.safareyes.coffestation.exception.RecursoNoEncontradoException;
 import es.safareyes.coffestation.exception.ReglaNegocioException;
 import es.safareyes.coffestation.mapper.CuponMapper;
+import es.safareyes.coffestation.security.UsuarioAutenticado;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -95,7 +96,15 @@ public class CuponServiceImpl implements CuponService {
         log.info("Validar cupón {} para un subtotal de {}", codigo, request.subtotal());
 
         Cupones cupon = cuponesrepo.findByCodigoIgnoreCase(codigo).orElse(null);
-        String motivo = motivoNoValido(cupon, codigo, request.subtotal(), request.email());
+        // si quien pregunta es un CLIENTE, el email es el de su cuenta: así no puede probar
+        // cupones personales de otros poniendo su email
+        String email = UsuarioAutenticado.actual()
+                .filter(UsuarioAutenticado::esCliente)
+                .flatMap(usuario -> clienterepo.findById(usuario.clienteId()))
+                .map(Cliente::getEmail)
+                .orElse(request.email());
+
+        String motivo = motivoNoValido(cupon, codigo, request.subtotal(), email);
         if (motivo != null) {
             return noValido(motivo);
         }
@@ -188,8 +197,8 @@ public class CuponServiceImpl implements CuponService {
         }
 
         // 6. si el cupón es personal, solo lo puede usar su cliente (se comparan los emails).
-        // en el 14 el email llega en la petición y en el 9 es el del cliente del pedido.
-        // en la fase 4 un CLIENTE lo sacará de su token
+        // en el 14 el email llega en la petición (o es el de la cuenta si valida un CLIENTE)
+        // y en el 9 es el del cliente del pedido.
         // ojo: cupon.getCliente() es LAZY, pero estamos dentro de la transacción y se carga sin problema
         if (cupon.getCliente() != null) {
             String emailCupon = cupon.getCliente().getEmail();

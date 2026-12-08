@@ -24,7 +24,7 @@ public record PedidoRequest(
         String codigoCupon,
 
         // opcional: DNI del socio de FitZone. 8 números y una letra (12345678Z).
-        // TODO fase 5: de momento se valida el formato pero no se usa (falta conectar con FitZone)
+        // de momento solo se comprueba el formato: el descuento de socio no se aplica
         @Pattern(regexp = "\\d{8}[A-Za-z]", message = "El DNI tiene que tener 8 números y una letra (p. ej. 12345678Z)")
         String dniSocio
 ) {

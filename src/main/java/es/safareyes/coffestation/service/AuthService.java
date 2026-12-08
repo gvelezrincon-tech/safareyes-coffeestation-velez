@@ -4,7 +4,7 @@ import es.safareyes.coffestation.dto.request.LoginRequest;
 import es.safareyes.coffestation.dto.request.RegistroRequest;
 import es.safareyes.coffestation.dto.response.AuthResponse;
 
-// registro e inicio de sesión (endpoints comunes de la fase 4)
+// registro e inicio de sesión (/api/v1/auth)
 public interface AuthService {
 
     AuthResponse login(LoginRequest request);

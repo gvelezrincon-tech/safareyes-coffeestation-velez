@@ -18,7 +18,7 @@ import java.util.List;
 
 // endpoints de las categorías (7 y 8)
 //
-// roles (fase 4):
+// roles:
 //   GET   -> público
 //   PATCH -> ADMIN, BARISTA
 @Slf4j

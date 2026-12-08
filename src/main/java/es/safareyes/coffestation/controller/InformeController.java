@@ -18,7 +18,7 @@ import java.util.List;
 
 // endpoints de los informes: 15 y 16
 //
-// roles (fase 4):
+// roles:
 //   GET -> ADMIN
 @Slf4j
 @RestController

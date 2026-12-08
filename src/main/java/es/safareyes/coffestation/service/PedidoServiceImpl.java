@@ -71,8 +71,7 @@ public class PedidoServiceImpl implements PedidoService {
     //   5. total, base e iva (RN-05) y número de turno del día (RN-09)
     //   6. guardar el pedido con sus líneas y el cupón usado
     //
-    // TODO fase 5: dniSocio todavía no se usa. cuando esté FitZone (contrato B), preguntarle si el DNI
-    //   es de un socio activo y, si lo es, aplicar su 10 % o el cupón, el que sea mayor (RN-07)
+    // dniSocio de momento no se usa: el descuento de socio de FitZone no se aplica
     // si quien pide es un CLIENTE, el cliente sale de su token y no del cuerpo
     // (así nadie puede hacer pedidos a nombre de otro)
     @Override

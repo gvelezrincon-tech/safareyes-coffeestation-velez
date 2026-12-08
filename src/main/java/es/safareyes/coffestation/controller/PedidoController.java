@@ -30,10 +30,10 @@ import java.time.LocalDate;
 
 // endpoints de los pedidos: 9, 10, 11 y 12
 //
-// roles (fase 4):
+// roles:
 //   POST  -> BARISTA, CLIENTE (el cliente solo para él mismo)
 //   GET   -> ADMIN, BARISTA y CLIENTE (solo los suyos)
-//   PATCH -> ADMIN, BARISTA
+//   PATCH -> ADMIN, BARISTA (y el CLIENTE, solo para cancelar un pedido suyo)
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/pedidos")

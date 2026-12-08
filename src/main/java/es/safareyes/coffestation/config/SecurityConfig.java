@@ -24,7 +24,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.io.IOException;
 import java.util.List;
 
-// seguridad de la API (fase 4): JWT sin estado y autorización por roles en dos niveles:
+// seguridad de la API: JWT sin estado y autorización por roles en dos niveles:
 //   1. aquí, reglas por ruta (lo público, lo que necesita estar autenticado y los informes solo ADMIN)
 //   2. en los controladores, @PreAuthorize en cada método con los roles de la tabla de endpoints
 @Configuration

@@ -5,6 +5,194 @@
   },
   "item": [
     {
+      "name": "0. Autenticación",
+      "description": "Lanzar primero: cada login guarda su token en una variable de la colección.",
+      "item": [
+        {
+          "name": "[PRINCIPAL] Login ADMIN (guarda tokenAdmin)",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:8081/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"usuario\": \"laura.mendez\", \"password\": \"cambiar123\"}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// guarda el token para el resto de peticiones de la colección",
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('tokenAdmin', pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[PRINCIPAL] Login BARISTA (guarda tokenBarista)",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:8081/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"usuario\": \"barista.pablo\", \"password\": \"cambiar123\"}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// guarda el token para el resto de peticiones de la colección",
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('tokenBarista', pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[PRINCIPAL] Login CLIENTE con su email (guarda tokenCliente)",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:8081/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"usuario\": \"ana.lopez@correo.es\", \"password\": \"cambiar123\"}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// guarda el token para el resto de peticiones de la colección",
+                  "if (pm.response.code === 200 || pm.response.code === 201) {",
+                  "    pm.collectionVariables.set('tokenCliente', pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "[PRINCIPAL] Registro de un cliente nuevo (201)",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:8081/api/v1/auth/registro",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\": \"Cliente Postman\", \"email\": \"cliente.postman@correo.es\", \"dni\": \"11111111H\", \"password\": \"cambiar123\"}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "[ERROR 409] Registro con un email que ya existe",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:8081/api/v1/auth/registro",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\": \"Ana\", \"email\": \"ana.lopez@correo.es\", \"dni\": \"22222222J\", \"password\": \"cambiar123\"}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "[ERROR 400] Registro con datos mal",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:8081/api/v1/auth/registro",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\": \"\", \"email\": \"no-es-un-email\", \"dni\": \"123\", \"password\": \"corta\"}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "[ERROR 401] Contraseña incorrecta",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:8081/api/v1/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"usuario\": \"laura.mendez\", \"password\": \"otra\"}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Productos",
       "item": [
         {
@@ -631,7 +819,17 @@
                 }
               }
             }
-          ]
+          ],
+          "auth": {
+            "type": "bearer",
+            "bearer": [
+              {
+                "key": "token",
+                "value": "{{tokenBarista}}",
+                "type": "string"
+              }
+            ]
+          }
         },
         {
           "name": "10. GET /pedidos/{id}",
@@ -1230,6 +1428,222 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Seguridad (roles)",
+      "description": "Lo que cada rol no puede hacer. Necesita haber lanzado antes los login.",
+      "item": [
+        {
+          "name": "[ERROR 401] Pedidos sin token",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8081/api/v1/pedidos",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "[ERROR 403] CLIENTE pide un informe",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8081/api/v1/informes/ventas-dia?fecha=2026-10-01",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "[ERROR 403] BARISTA crea un producto",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:8081/api/v1/productos",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenBarista}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nombre\": \"Prueba\", \"precio\": 1.5, \"categoriaId\": 1, \"alergenosIds\": []}"
+            }
+          }
+        },
+        {
+          "name": "[ERROR 403] ADMIN no toma pedidos",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:8081/api/v1/pedidos",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenAdmin}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"lineas\": [{\"productoId\": 1, \"cantidad\": 1}]}"
+            }
+          }
+        },
+        {
+          "name": "[PRINCIPAL] CLIENTE solo ve sus pedidos",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8081/api/v1/pedidos",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "[PRINCIPAL] CLIENTE ve un pedido suyo",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8081/api/v1/pedidos/1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "[ERROR 403] CLIENTE ve un pedido de otro",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8081/api/v1/pedidos/2",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "[ERROR 403] CLIENTE intenta avanzar un pedido",
+          "request": {
+            "method": "PATCH",
+            "url": "http://localhost:8081/api/v1/pedidos/1/estado",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"estado\": \"EN_PREPARACION\"}"
+            }
+          }
+        },
+        {
+          "name": "[PRINCIPAL] CLIENTE hace un pedido (el cliente sale del token)",
+          "request": {
+            "method": "POST",
+            "url": "http://localhost:8081/api/v1/pedidos",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCliente}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"lineas\": [{\"productoId\": 1, \"cantidad\": 1}]}"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{tokenAdmin}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "tokenAdmin",
+      "value": ""
+    },
+    {
+      "key": "tokenBarista",
+      "value": ""
+    },
+    {
+      "key": "tokenCliente",
+      "value": ""
     }
   ]
 }

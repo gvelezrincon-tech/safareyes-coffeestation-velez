@@ -20,7 +20,7 @@ import java.net.URI;
 
 // endpoints de los cupones: 13 y 14
 //
-// roles (fase 4):
+// roles:
 //   POST /cupones         -> ADMIN
 //   POST /cupones/validar -> cualquier usuario autenticado
 @Slf4j

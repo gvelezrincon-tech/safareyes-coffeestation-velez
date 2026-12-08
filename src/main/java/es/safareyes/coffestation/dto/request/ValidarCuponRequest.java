@@ -20,7 +20,7 @@ public record ValidarCuponRequest(
         BigDecimal subtotal,
 
         // opcional: email del cliente que quiere usar el cupón. solo hace falta si el cupón es
-        // personal (RN-06). en la fase 4, si quien valida es un CLIENTE, saldrá de su token
+        // personal (RN-06). si quien valida es un CLIENTE, se usa el de su cuenta y no este
         @Email(message = "El email no tiene un formato válido")
         String email
 
