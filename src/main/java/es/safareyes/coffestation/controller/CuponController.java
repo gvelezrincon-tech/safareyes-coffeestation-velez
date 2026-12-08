@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -34,6 +35,7 @@ public class CuponController {
     // 201 + cabecera Location; 400 datos mal (o código con formato raro);
     // 404 cliente no existe; 409 código repetido; 422 fechas al revés o porcentaje > 100
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CuponResponse> crear(@Valid @RequestBody CuponRequest request) {
         log.info("POST /cupones");
         CuponResponse creado = cuponService.crear(request);
@@ -52,6 +54,7 @@ public class CuponController {
     // 400 si falta el código o el subtotal (o es negativo)
     // "email" es opcional: solo cuenta si el cupón es personal
     @PostMapping("/validar")
+    @PreAuthorize("isAuthenticated()")
     public ValidarCuponResponse validar(@Valid @RequestBody ValidarCuponRequest request) {
         log.info("POST /cupones/validar");
         return cuponService.validar(request);

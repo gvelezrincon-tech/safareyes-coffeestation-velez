@@ -50,6 +50,23 @@ public interface Pedidorepo extends JpaRepository<Pedido, Long> {
     Page<Pedido> findByEstadoAndFechaHoraBetween(EstadoPedido estado, LocalDateTime desde,
                                                  LocalDateTime hasta, Pageable pageable);
 
+    // GET /api/v1/pedidos cuando lo pide un CLIENTE (endpoint 11): solo los suyos.
+    // las mismas cuatro combinaciones de filtros que arriba, pero siempre con su clienteId
+    @EntityGraph(attributePaths = {"cliente"})
+    Page<Pedido> findByClienteId(Long clienteId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"cliente"})
+    Page<Pedido> findByClienteIdAndEstado(Long clienteId, EstadoPedido estado, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"cliente"})
+    Page<Pedido> findByClienteIdAndFechaHoraBetween(Long clienteId, LocalDateTime desde,
+                                                    LocalDateTime hasta, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"cliente"})
+    Page<Pedido> findByClienteIdAndEstadoAndFechaHoraBetween(Long clienteId, EstadoPedido estado,
+                                                             LocalDateTime desde, LocalDateTime hasta,
+                                                             Pageable pageable);
+
     // POST /api/v1/pedidos (endpoint 9, RN-09)
     // cuántos pedidos se han creado entre dos momentos. con el día de hoy da el número de turno - 1
     long countByFechaHoraBetween(LocalDateTime desde, LocalDateTime hasta);

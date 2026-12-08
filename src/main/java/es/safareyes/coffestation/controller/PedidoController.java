@@ -14,6 +14,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -49,6 +50,7 @@ public class PedidoController {
     // 404 cliente o producto que no existe;
     // 422 producto agotado o de baja, más de 20 unidades de un producto o cupón que no vale
     @PostMapping
+    @PreAuthorize("hasAnyRole('BARISTA', 'CLIENTE')")
     public ResponseEntity<PedidoResponse> crear(@Valid @RequestBody PedidoRequest request) {
         log.info("POST /pedidos");
         PedidoResponse creado = pedidoService.crear(request);
@@ -89,6 +91,8 @@ public class PedidoController {
     // 200 con el pedido; 400 si el estado falta o no existe; 404 si el pedido no existe;
     // 422 si el salto no está permitido por la RN-08 (p. ej. de ENTREGADO a PENDIENTE)
     @PatchMapping("/{id}/estado")
+    // el CLIENTE también entra, pero solo para cancelar un pedido suyo (lo comprueba el servicio)
+    @PreAuthorize("hasAnyRole('ADMIN', 'BARISTA', 'CLIENTE')")
     public PedidoResponse cambiarEstado(@PathVariable Long id,
                                         @Valid @RequestBody EstadoPedidoRequest request) {
         log.info("PATCH /pedidos/{}/estado", id);

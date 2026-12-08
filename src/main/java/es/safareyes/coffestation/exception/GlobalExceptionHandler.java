@@ -7,6 +7,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.ErrorResponse;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -38,6 +39,26 @@ public class GlobalExceptionHandler {
         log.warn("404 - {}", ex.getMessage());
         ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
         problema.setTitle("Recurso no encontrado");
+        return problema;
+    }
+
+    // 401: login con usuario o contraseña que no coinciden
+    @ExceptionHandler(CredencialesInvalidasException.class)
+    public ProblemDetail manejarCredenciales(CredencialesInvalidasException ex) {
+        log.warn("401 - {}", ex.getMessage());
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
+        problema.setTitle("No autenticado");
+        return problema;
+    }
+
+    // 403: el usuario ha entrado pero su rol no puede hacer esto (lo lanza @PreAuthorize).
+    // si no estuviera aquí, el manejador de Exception de abajo lo convertiría en un 500
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail manejarAccesoDenegado(AccessDeniedException ex) {
+        log.warn("403 - {}", ex.getMessage());
+        ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN,
+                "Tu rol no tiene permiso para hacer esta operación");
+        problema.setTitle("Acceso denegado");
         return problema;
     }
 

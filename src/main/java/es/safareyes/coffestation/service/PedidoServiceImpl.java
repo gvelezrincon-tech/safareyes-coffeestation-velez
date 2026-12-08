@@ -17,10 +17,12 @@ import es.safareyes.coffestation.dto.response.PedidoResponse;
 import es.safareyes.coffestation.exception.RecursoNoEncontradoException;
 import es.safareyes.coffestation.exception.ReglaNegocioException;
 import es.safareyes.coffestation.mapper.PedidoMapper;
+import es.safareyes.coffestation.security.UsuarioAutenticado;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +35,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -70,18 +73,20 @@ public class PedidoServiceImpl implements PedidoService {
     //
     // TODO fase 5: dniSocio todavía no se usa. cuando esté FitZone (contrato B), preguntarle si el DNI
     //   es de un socio activo y, si lo es, aplicar su 10 % o el cupón, el que sea mayor (RN-07)
-    // TODO fase 4: si quien pide es un CLIENTE, el cliente sale de su token y no del cuerpo
+    // si quien pide es un CLIENTE, el cliente sale de su token y no del cuerpo
+    // (así nadie puede hacer pedidos a nombre de otro)
     @Override
     @Transactional
     public PedidoResponse crear(PedidoRequest request) {
         log.info("Nuevo pedido con {} líneas", request.lineas().size());
 
         // el cliente es opcional: un pedido de barra lo puede tomar el barista sin cliente registrado
+        Long clienteId = clienteDelToken().orElse(request.clienteId());
         Cliente cliente = null;
-        if (request.clienteId() != null) {
-            cliente = clienterepo.findById(request.clienteId())
+        if (clienteId != null) {
+            cliente = clienterepo.findById(clienteId)
                     .orElseThrow(() -> new RecursoNoEncontradoException(
-                            "No existe el cliente con id " + request.clienteId()));
+                            "No existe el cliente con id " + clienteId));
         }
 
         // 1 y 2
@@ -157,7 +162,7 @@ public class PedidoServiceImpl implements PedidoService {
 
     // endpoint 10 - GET /api/v1/pedidos/{id}
     // url: http://localhost:8081/api/v1/pedidos/10
-    // TODO fase 4: un CLIENTE solo puede ver sus propios pedidos
+    // regla de propiedad: un CLIENTE solo puede ver sus propios pedidos (403 si es de otro)
     @Override
     @Transactional(readOnly = true)
     public PedidoResponse obtenerPorId(Long id) {
@@ -165,13 +170,20 @@ public class PedidoServiceImpl implements PedidoService {
 
         // el @EntityGraph del repo ya trae cliente, líneas y productos de golpe
         Pedido pedido = buscarPedido(id);
+
+        clienteDelToken().ifPresent(clienteId -> {
+            boolean esSuyo = pedido.getCliente() != null && clienteId.equals(pedido.getCliente().getId());
+            if (!esSuyo) {
+                throw new AccessDeniedException("El pedido " + id + " no es del cliente " + clienteId);
+            }
+        });
         return pedidoMapper.toResponse(pedido);
     }
 
 
     // endpoint 11 - GET /api/v1/pedidos
     // url: http://localhost:8081/api/v1/pedidos?estado=PENDIENTE&fecha=2026-11-19&page=0&size=10
-    // TODO fase 4: un CLIENTE solo ve los suyos
+    // un CLIENTE solo ve los suyos: se usan las mismas consultas pero filtrando por su clienteId
     //
     // aquí el @Transactional(readOnly = true) hace falta de verdad: las líneas son LAZY
     // y el mapper las pide al convertir cada pedido, así que la conexión tiene que seguir abierta
@@ -179,6 +191,11 @@ public class PedidoServiceImpl implements PedidoService {
     @Transactional(readOnly = true)
     public Page<PedidoResponse> listar(EstadoPedido estado, LocalDate fecha, Pageable pageable) {
         log.info("Listado de pedidos: estado={}, fecha={}, pagina={}", estado, fecha, pageable);
+
+        Long clienteId = clienteDelToken().orElse(null);
+        if (clienteId != null) {
+            return listarDeCliente(clienteId, estado, fecha, pageable).map(pedidoMapper::toResponse);
+        }
 
         // los dos filtros son opcionales, así que hay 4 casos y cada uno usa su consulta
         Page<Pedido> pedidos;
@@ -218,6 +235,14 @@ public class PedidoServiceImpl implements PedidoService {
         EstadoPedido nuevo = EstadoPedido.valueOf(request.estado());
         log.info("Pedido {}: {} -> {}", id, actual, nuevo);
 
+        // un CLIENTE solo puede cancelar, y solo sus propios pedidos; el resto de cambios son del personal
+        clienteDelToken().ifPresent(clienteId -> {
+            boolean esSuyo = pedido.getCliente() != null && clienteId.equals(pedido.getCliente().getId());
+            if (!esSuyo || nuevo != EstadoPedido.CANCELADO) {
+                throw new AccessDeniedException("Un cliente solo puede cancelar sus propios pedidos");
+            }
+        });
+
         if (!actual.puedeCambiarA(nuevo)) {
             throw new ReglaNegocioException("El pedido " + id + " no puede pasar de "
                     + actual + " a " + nuevo);
@@ -227,6 +252,27 @@ public class PedidoServiceImpl implements PedidoService {
         return pedidoMapper.toResponse(pedido);
     }
 
+
+    // los pedidos de un cliente, con los mismos 4 casos de filtros que el listado general
+    private Page<Pedido> listarDeCliente(Long clienteId, EstadoPedido estado, LocalDate fecha, Pageable pageable) {
+        if (fecha == null) {
+            return (estado == null)
+                    ? pedidorepo.findByClienteId(clienteId, pageable)
+                    : pedidorepo.findByClienteIdAndEstado(clienteId, estado, pageable);
+        }
+        LocalDateTime inicio = fecha.atStartOfDay();
+        LocalDateTime fin = fecha.plusDays(1).atStartOfDay().minusNanos(1);
+        return (estado == null)
+                ? pedidorepo.findByClienteIdAndFechaHoraBetween(clienteId, inicio, fin, pageable)
+                : pedidorepo.findByClienteIdAndEstadoAndFechaHoraBetween(clienteId, estado, inicio, fin, pageable);
+    }
+
+    // el clienteId del token si quien hace la petición es un CLIENTE; vacío si es personal (ADMIN, BARISTA)
+    private Optional<Long> clienteDelToken() {
+        return UsuarioAutenticado.actual()
+                .filter(UsuarioAutenticado::esCliente)
+                .map(UsuarioAutenticado::clienteId);
+    }
 
     // 404 si el pedido no existe. trae también cliente, líneas y productos para el mapper
     private Pedido buscarPedido(Long id) {

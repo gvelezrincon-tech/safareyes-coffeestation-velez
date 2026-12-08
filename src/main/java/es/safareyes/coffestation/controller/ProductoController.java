@@ -11,6 +11,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -75,6 +76,7 @@ public class ProductoController {
     // 400 si los datos están mal; 404 si la categoría o algún alérgeno no existe.
     // @Valid = antes de entrar aquí, Spring comprueba las validaciones del ProductoRequest
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ProductoResponse> crear(@Valid @RequestBody ProductoRequest request) {
         log.info("POST /productos");
         ProductoResponse creado = productoService.crear(request);
@@ -91,6 +93,7 @@ public class ProductoController {
     // 4. PUT /api/v1/productos/{id}  (ADMIN)
     // 200 con el producto cambiado; 400 datos mal; 404 no existe; 422 está de baja
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ProductoResponse actualizar(@PathVariable Long id, @Valid @RequestBody ProductoRequest request) {
         log.info("PUT /productos/{}", id);
         return productoService.actualizar(id, request);
@@ -100,6 +103,7 @@ public class ProductoController {
     // cuerpo: { "disponible": false } para marcarlo agotado, true para reponerlo.
     // 200 con el producto; 400 si falta "disponible"; 404 no existe; 422 está de baja
     @PatchMapping("/{id}/disponibilidad")
+    @PreAuthorize("hasAnyRole('ADMIN', 'BARISTA')")
     public ProductoResponse cambiarDisponibilidad(@PathVariable Long id,
                                                   @Valid @RequestBody DisponibilidadRequest request) {
         log.info("PATCH /productos/{}/disponibilidad", id);
@@ -110,6 +114,7 @@ public class ProductoController {
     // baja lógica (RN-01): el producto se queda en la bd pero deja de salir en la carta.
     // 204 sin cuerpo si va bien; 404 no existe; 422 ya estaba de baja
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Void> darDeBaja(@PathVariable Long id) {
         log.info("DELETE /productos/{}", id);
         productoService.darDeBaja(id);
